@@ -8,6 +8,7 @@ from .utils import get_valid_heatings, get_heating_sensor_type
 HEATING_SETPOINT_SENSOR_NAMES = {
     HEATING_TYPE.APOIO_ELETRICO: "Temperatura Alvo Apoio Elétrico",
     HEATING_TYPE.APOIO_GAS: "Temperatura Alvo Apoio a Gás",
+    HEATING_TYPE.TROCADOR_CALOR_FAIRLAND: "Temperatura Alvo",
 }
 
 

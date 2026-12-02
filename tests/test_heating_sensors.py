@@ -119,6 +119,48 @@ async def test_sensor_platform_adds_dynamic_read_only_backup_targets(
 
 
 @pytest.mark.asyncio
+async def test_sensor_platform_adds_luxpool_target_sensor(
+    hass, entry, manager, client
+):
+    client.get_status.return_value = {
+        "id": 1527,
+        "heatings": {
+            "heat0": {
+                "type": 7,
+                "t1": 230,
+                "t2": 260,
+                "t3": 240,
+                "sp": 280,
+            }
+        },
+    }
+    hass.data["tholz"] = {entry.entry_id: {"manager": manager}}
+    entities = []
+
+    await async_setup_entry(
+        hass,
+        entry,
+        lambda new_entities, **_kwargs: entities.extend(new_entities),
+    )
+
+    targets = [entity for entity in entities if entity.unique_id.endswith("_setpoint")]
+    assert len(targets) == 1
+    target = targets[0]
+    assert target.unique_id == "tholz_test-entry_heating_heat0_sp_setpoint"
+    assert target.name == "Controlador Temperatura Alvo"
+    assert isinstance(target, SensorEntity)
+    assert target.device_class == "temperature"
+    assert target.native_unit_of_measurement == "°C"
+    assert not hasattr(target, "async_set_temperature")
+
+    await target.async_update()
+
+    assert target.available
+    assert target.native_value == 28
+    client.set_status.assert_not_called()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("raw", [None, True, "390", float("nan"), float("inf"), 0])
 async def test_backup_target_discovery_with_invalid_or_zero_setpoint(
     hass, entry, manager, device_data, raw
