@@ -134,6 +134,8 @@ def get_heating_water_heaters(hass, entry, manager, data):
 
 
 class HeatingWaterHeater(WaterHeaterEntity):
+    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+
     def __init__(self, hass, entry, manager, device_info, heating_key, state):
         self._hass = hass
         self._entry = entry
@@ -174,10 +176,6 @@ class HeatingWaterHeater(WaterHeaterEntity):
         data = await self._manager.set_status(set_in({}, self._heating_key, state))
         if data and isinstance(data, dict):
             self._state = get_in(data, self._heating_key, self._state)
-
-    @property
-    def temperature_unit(self):
-        return UnitOfTemperature.CELSIUS
 
     @property
     def current_temperature(self):
