@@ -16,6 +16,12 @@ from ...utils.dict import get_in, set_in
 from .const import HEATING_TYPE, HEATING_OP_MODE
 from .utils import get_heating_type, get_valid_heatings
 
+# Home Assistant 2026.11 renamed the water heater temperature properties to
+# native_* (the old names stop working in 2027.11). Older cores still read the
+# old names, so the class aliases them only there; drop the aliases once the
+# minimum supported Home Assistant version is 2026.11 or newer.
+HAS_NATIVE_TEMPERATURE = hasattr(WaterHeaterEntity, "native_current_temperature")
+
 
 HEATING_WATER_HEATER_CONFIG = {
     HEATING_TYPE.SOLAR_PISCINA: {
@@ -134,6 +140,8 @@ def get_heating_water_heaters(hass, entry, manager, data):
 
 
 class HeatingWaterHeater(WaterHeaterEntity):
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+
     def __init__(self, hass, entry, manager, device_info, heating_key, state):
         self._hass = hass
         self._entry = entry
@@ -176,11 +184,7 @@ class HeatingWaterHeater(WaterHeaterEntity):
             self._state = get_in(data, self._heating_key, self._state)
 
     @property
-    def temperature_unit(self):
-        return UnitOfTemperature.CELSIUS
-
-    @property
-    def current_temperature(self):
+    def native_current_temperature(self):
         config = get_heating_water_heater_config(self._state)
         sensor_keys = (config["sensor_key"], *config.get("sensor_key_fallbacks", ()))
         for sensor_key in sensor_keys:
@@ -190,7 +194,7 @@ class HeatingWaterHeater(WaterHeaterEntity):
         return None
 
     @property
-    def target_temperature(self):
+    def native_target_temperature(self):
         return self._state.get("sp", 0) / 10
 
     @property
@@ -252,3 +256,8 @@ class HeatingWaterHeater(WaterHeaterEntity):
     @property
     def device_info(self):
         return self._device_info
+
+    if not HAS_NATIVE_TEMPERATURE:
+        _attr_temperature_unit = UnitOfTemperature.CELSIUS
+        current_temperature = native_current_temperature
+        target_temperature = native_target_temperature
