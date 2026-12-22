@@ -3,6 +3,16 @@ from homeassistant.components.sensor import SensorEntity
 from ...utils.const import DOMAIN, CONF_NAME_KEY, ENTITIES_SCAN_INTERVAL
 from ...utils.device import get_device_info
 
+
+def format_utc_offset(seconds):
+    """Format a UTC offset in seconds (e.g. -10800) as "UTC-03:00"."""
+    if isinstance(seconds, bool) or not isinstance(seconds, int):
+        return seconds
+    sign = "-" if seconds < 0 else "+"
+    minutes = abs(seconds) // 60
+    return f"UTC{sign}{minutes // 60:02d}:{minutes % 60:02d}"
+
+
 ERROR_TRANSFORM = {
     0: "0: Sem erro ou aviso.",
     1: "1: Sobreaquecimento - O sensor de temperatura do coletor solar identificou um valor elevado. A circulação de água será evitada.",
@@ -51,6 +61,7 @@ HEADER_SENSOR_CONFIG = {
     "timezone": {
         "name": "Fuso Horário",
         "icon": "mdi:earth",
+        "format": format_utc_offset,
     },
 }
 
@@ -99,6 +110,9 @@ class HeaderSensor(SensorEntity):
         transform = config.get("transform")
         if transform and self._state in transform:
             return transform[self._state]
+        formatter = config.get("format")
+        if formatter:
+            return formatter(self._state)
         return self._state
 
     @property
