@@ -3,7 +3,7 @@ from copy import deepcopy
 from homeassistant.components.switch import SwitchEntity
 
 from ...utils.const import DOMAIN, CONF_NAME_KEY, ENTITIES_SCAN_INTERVAL
-from ...utils.device import get_device_info
+from ...utils.device import DEVICE_MODEL, get_device_info
 from ...utils.dict import get_in, set_in
 from .const import (
     HEATING_TYPE,
@@ -50,6 +50,19 @@ HEATING_SWITCH_CONFIG = {
 }
 
 
+# Models where the solar heating output can't be switched over the socket:
+# only "sp" and "opMode" are writable and the solar "on" flag is read-only,
+# so a switch would be inert. Mode and setpoint stay on the water_heater entity.
+SOLAR_SWITCH_UNSUPPORTED_MODELS = {DEVICE_MODEL.BASIC_SMART_HEAT}
+
+
+def is_heating_switch_supported(data, state):
+    return not (
+        get_heating_type(state) == HEATING_TYPE.SOLAR_RESIDENCIAL
+        and data.get("id") in SOLAR_SWITCH_UNSUPPORTED_MODELS
+    )
+
+
 def get_heating_switch_config(state):
     heating_type = get_heating_type(state)
     return HEATING_SWITCH_CONFIG.get(heating_type)
@@ -60,6 +73,8 @@ def get_heating_switches(hass, entry, manager, data):
     heating_switches = []
     for heating_key, state in get_valid_heatings(data):
         if get_heating_switch_config(state) is None:
+            continue
+        if not is_heating_switch_supported(data, state):
             continue
         heating_switches.append(
             HeatingSwitch(
